@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String              @id @default(cuid())
+  email       String              @unique
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  preferences UserPreference[]
+}
+
+model UserPreference {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  notificationType String
+  channel          String
+  enabled          Boolean  @default(true)
+  quietHoursStart  String?
+  quietHoursEnd    String?
+  quietHoursTz     String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([userId, notificationType, channel])
+  @@index([userId])
+  @@index([notificationType, channel])
+}
+
+model GlobalPolicy {
+  id               String   @id @default(cuid())
+  notificationType String
+  channel          String
+  region           String
+  allowed          Boolean  @default(false)
+  reason           String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([notificationType, channel, region])
+}
+
+model IdempotencyRecord {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  response  Json
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
